@@ -1,0 +1,116 @@
+// Database schema for the Social Listening Outreach Agent.
+// Each `model` becomes a table, each `enum` becomes a Postgres enum type.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums (fixed lists of allowed values) ----------
+
+enum Platform {
+  BLUESKY
+  MASTODON
+  REDDIT
+}
+
+enum SearchStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+// The life events that suggest someone may need life insurance.
+enum LifeEvent {
+  NEW_BABY
+  NEW_HOME
+  BEREAVEMENT
+  NEW_BUSINESS
+  MARRIAGE
+  OTHER
+  NONE
+}
+
+// How careful the reviewer must be (e.g. grief = HIGH).
+enum Sensitivity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// Where a lead is in the human review process.
+// Nothing is ever sent by the app: CONTACTED means a person sent it manually.
+enum LeadStatus {
+  PENDING
+  APPROVED
+  CONTACTED
+  REJECTED
+}
+
+// ---------- Tables ----------
+
+// One row per search the user runs (keywords + platforms).
+model Search {
+  id        String       @id @default(cuid())
+  keywords  String[]
+  platforms Platform[]
+  status    SearchStatus @default(RUNNING)
+  error     String?
+  createdAt DateTime     @default(now())
+  leads     Lead[]
+}
+
+// One row per public post we found: what the person said,
+// what the AI thinks about it, and what the reviewer decided.
+model Lead {
+  id       String @id @default(cuid())
+  searchId String
+  search   Search @relation(fields: [searchId], references: [id], onDelete: Cascade)
+
+  // --- Collected from the platform ---
+  platform       Platform
+  externalId     String // the post's ID on the platform (e.g. Bluesky "at://..." URI)
+  url            String // link to open the original post
+  authorHandle   String
+  authorName     String?
+  authorAvatar   String?
+  content        String
+  postedAt       DateTime
+  matchedKeyword String?
+
+  // --- Filled in by the AI analysis (null until analysed) ---
+  analyzedAt     DateTime?
+  isRelevant     Boolean?
+  lifeEvent      LifeEvent?
+  confidence     Float? // 0.0 - 1.0
+  sensitivity    Sensitivity?
+  reasoning      String? // short explanation of the AI's decision, shown to the reviewer
+  suggestedReply String?
+
+  // --- Human review ---
+  status     LeadStatus @default(PENDING)
+  finalReply String? // the reviewer's edited/approved version
+  reviewedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([platform, externalId]) // never store (or contact) the same post twice
+  @@index([searchId])
+  @@index([status])
+}
+
+// People who must never be suggested again ("Do not contact").
+model BlockedAuthor {
+  id        String   @id @default(cuid())
+  platform  Platform
+  handle    String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([platform, handle])
+}
