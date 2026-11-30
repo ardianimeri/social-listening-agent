@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SearchForm } from "@/components/search-form";
 import { PLATFORM_LABELS } from "@/lib/labels";
+import { formatDateTime } from "@/lib/format";
 
 export default function HomePage() {
   return (
@@ -53,7 +54,7 @@ async function RecentSearches() {
             <p className="truncate text-sm font-medium">{search.keywords.join(", ")}</p>
             <p className="mt-1 text-xs text-slate-500">
               {search.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} · {search._count.leads} relevant ·{" "}
-              {search.status === "FAILED" ? <span className="text-red-600">failed</span> : search.createdAt.toLocaleString("en-GB")}
+              {search.status === "FAILED" ? <span className="text-red-600">failed</span> : formatDateTime(search.createdAt)}
             </p>
           </Link>
         </li>

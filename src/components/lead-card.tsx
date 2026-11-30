@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import type { Lead } from "@/generated/prisma/client";
 import { blockAuthor, updateLeadStatus, type ActionResult } from "@/app/actions";
 import { LIFE_EVENT_LABELS, PLATFORM_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { formatDate } from "@/lib/format";
 
 const MAX_REPLY_LENGTH = 300;
 
@@ -54,7 +55,7 @@ export function LeadCard({ lead }: { lead: Lead }) {
           <div>
             <p className="text-sm font-medium">{lead.authorName ?? lead.authorHandle}</p>
             <p className="text-xs text-slate-500">
-              @{lead.authorHandle} · {PLATFORM_LABELS[lead.platform]} · {lead.postedAt.toLocaleDateString("en-GB")}
+              @{lead.authorHandle} · {PLATFORM_LABELS[lead.platform]} · {formatDate(lead.postedAt)}
             </p>
           </div>
         </div>
