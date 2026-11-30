@@ -1,16 +1,45 @@
 "use server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { Platform, LeadStatus } from "@/generated/prisma/enums";
 import { runSearch } from "@/lib/search/run-search";
 import { reanalyzeSearch } from "@/lib/search/reanalyze-search";
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, createSessionToken, isCorrectPassword } from "@/lib/auth";
+import { requireSession } from "@/lib/session";
+
+export type LoginFormState = { error: string | null };
+
+export async function login(_prev: LoginFormState, formData: FormData): Promise<LoginFormState> {
+  const password = String(formData.get("password") ?? "");
+
+  if (!isCorrectPassword(password)) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return { error: "Wrong password." };
+  }
+
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
+  redirect("/");
+}
+
+export async function logout() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/login");
+}
 
 const MAX_KEYWORDS = 10;
 
 export type SearchFormState = { error: string | null };
 
 export async function startSearch(_prev: SearchFormState, formData: FormData): Promise<SearchFormState> {
+  await requireSession();
   const keywords = [
     ...new Set(
       String(formData.get("keywords") ?? "")
@@ -36,6 +65,7 @@ export async function startSearch(_prev: SearchFormState, formData: FormData): P
 }
 
 export async function reanalyze(searchId: string) {
+  await requireSession();
   await reanalyzeSearch(searchId);
   refresh();
 }
@@ -43,6 +73,7 @@ export async function reanalyze(searchId: string) {
 export type ActionResult = { error: string | null };
 
 export async function updateLeadStatus(leadId: string, status: LeadStatus, finalReply?: string): Promise<ActionResult> {
+  await requireSession();
   if (!(status in LeadStatus)) return { error: "Invalid status." };
 
   const reply = finalReply?.trim();
@@ -61,6 +92,7 @@ export async function updateLeadStatus(leadId: string, status: LeadStatus, final
 }
 
 export async function blockAuthor(leadId: string): Promise<ActionResult> {
+  await requireSession();
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { error: "Lead not found." };
 
