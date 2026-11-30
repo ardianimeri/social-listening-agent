@@ -1,69 +1,63 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { SearchForm } from "@/components/search-form";
+import { PLATFORM_LABELS } from "@/lib/labels";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+      <section className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Find people going through life events</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Search public posts, let the AI pick out real life events, then review and edit every suggested reply
+            before you send it yourself.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <SearchForm />
+      </section>
+
+      <aside className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Recent searches</h2>
+        <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
+          <RecentSearches />
+        </Suspense>
+      </aside>
     </div>
+  );
+}
+
+async function RecentSearches() {
+  await connection();
+
+  const searches = await prisma.search.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    include: { _count: { select: { leads: { where: { isRelevant: true } } } } },
+  });
+
+  if (searches.length === 0) {
+    return <p className="text-sm text-slate-400">No searches yet.</p>;
+  }
+
+  return (
+    <ul className="space-y-2">
+      {searches.map((search) => (
+        <li key={search.id}>
+          <Link
+            href={`/searches/${search.id}`}
+            className="block rounded-lg border border-slate-200 bg-white p-3 hover:border-rose-300"
+          >
+            <p className="truncate text-sm font-medium">{search.keywords.join(", ")}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {search.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} · {search._count.leads} relevant ·{" "}
+              {search.status === "FAILED" ? <span className="text-red-600">failed</span> : search.createdAt.toLocaleString("en-GB")}
+            </p>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

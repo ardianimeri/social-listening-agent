@@ -1,17 +1,7 @@
-// Bluesky adapter: searches public posts through Bluesky's OFFICIAL API
-// (the AT Protocol endpoint app.bsky.feed.searchPosts).
-// Docs: https://docs.bsky.app/docs/api/app-bsky-feed-search-posts
 import type { CollectedPost, SourceAdapter } from "./types";
 
-// bsky.social is the main Bluesky server. Logged-in requests sent here are
-// forwarded to the Bluesky "AppView", which runs the search.
 const BLUESKY_SERVER = "https://bsky.social";
 
-// ---------- Login (session) ----------
-
-// We log in with an APP PASSWORD (not the real account password) and get an
-// access token (JWT). We keep it in memory so we don't log in on every search -
-// Bluesky rate-limits logins.
 let cachedToken: { accessJwt: string; expiresAt: number } | null = null;
 
 async function getAccessToken(): Promise<string> {
@@ -35,23 +25,17 @@ async function getAccessToken(): Promise<string> {
   }
 
   const data = (await res.json()) as { accessJwt: string };
-  // Access tokens are short-lived; we reuse ours for 1 hour, then log in again.
   cachedToken = { accessJwt: data.accessJwt, expiresAt: Date.now() + 60 * 60 * 1000 };
   return data.accessJwt;
 }
 
-// ---------- Search ----------
-
-// The parts of Bluesky's response we actually use.
 type BlueskyPost = {
-  uri: string; // e.g. "at://did:plc:abc123/app.bsky.feed.post/3kxyz"
+  uri: string;
   author: { handle: string; displayName?: string; avatar?: string };
   record: { text?: string; createdAt?: string };
   indexedAt: string;
 };
 
-// A post's "uri" is an internal ID. To get a normal web link we need the
-// last part of it (the "record key"): .../app.bsky.feed.post/<rkey>
 function toWebUrl(post: BlueskyPost): string {
   const rkey = post.uri.split("/").pop();
   return `https://bsky.app/profile/${post.author.handle}/post/${rkey}`;
@@ -61,17 +45,16 @@ async function searchPosts(keyword: string, limit: number, retried = false): Pro
   const token = await getAccessToken();
 
   const params = new URLSearchParams({
-    q: keyword, // works for plain words and for #hashtags
-    sort: "latest", // newest first - fresh posts are the ones worth replying to
-    limit: String(Math.min(limit, 100)), // the API allows at most 100 per call
-    lang: "en", // English posts only, for now
+    q: keyword,
+    sort: "latest",
+    limit: String(Math.min(limit, 100)),
+    lang: "en",
   });
 
   const res = await fetch(`${BLUESKY_SERVER}/xrpc/app.bsky.feed.searchPosts?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 
-  // If our cached token expired early, log in again once and retry.
   if (res.status === 401 && !retried) {
     cachedToken = null;
     return searchPosts(keyword, limit, true);
@@ -83,7 +66,7 @@ async function searchPosts(keyword: string, limit: number, retried = false): Pro
   const data = (await res.json()) as { posts: BlueskyPost[] };
 
   return data.posts
-    .filter((post) => post.record.text && post.record.text.trim().length > 0) // skip image-only posts
+    .filter((post) => post.record.text && post.record.text.trim().length > 0)
     .map((post) => ({
       platform: "BLUESKY" as const,
       externalId: post.uri,
