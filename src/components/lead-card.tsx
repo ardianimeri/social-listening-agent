@@ -34,37 +34,40 @@ export function LeadCard({ lead }: { lead: Lead }) {
     });
   }
 
-  async function copyAndOpen() {
-    await navigator.clipboard.writeText(reply);
-    setCopied(true);
-    window.open(lead.url, "_blank", "noopener,noreferrer");
+  async function copyReply() {
+    try {
+      await navigator.clipboard.writeText(reply);
+      setCopied(true);
+    } catch {
+      setError("Couldn't copy automatically. Select the reply text and copy it by hand.");
+    }
   }
 
   const isLocked = lead.status === "CONTACTED" || lead.status === "REJECTED";
 
   return (
-    <article className={`rounded-xl border bg-white p-5 shadow-sm ${lead.sensitivity === "HIGH" ? "border-red-200" : "border-slate-200"}`}>
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <article className={`min-w-0 rounded-xl border bg-white p-4 shadow-sm sm:p-5 ${lead.sensitivity === "HIGH" ? "border-red-200" : "border-slate-200"}`}>
+      <header className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {lead.authorAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={lead.authorAvatar} alt="" className="h-10 w-10 rounded-full" />
+            <img src={lead.authorAvatar} alt="" className="h-10 w-10 shrink-0 rounded-full" />
           ) : (
-            <div className="h-10 w-10 rounded-full bg-slate-200" />
+            <div className="h-10 w-10 shrink-0 rounded-full bg-slate-200" />
           )}
-          <div>
-            <p className="text-sm font-medium">{lead.authorName ?? lead.authorHandle}</p>
-            <p className="text-xs text-slate-500">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{lead.authorName ?? lead.authorHandle}</p>
+            <p className="truncate text-xs text-slate-500">
               @{lead.authorHandle} · {PLATFORM_LABELS[lead.platform]} · {formatDate(lead.postedAt)}
             </p>
           </div>
         </div>
-        <a href={lead.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs text-rose-600 hover:underline">
+        <a href={lead.url} target="_blank" rel="noopener noreferrer" className="shrink-0 py-1 text-sm text-rose-600 hover:underline sm:text-xs">
           Open post ↗
         </a>
       </header>
 
-      <p className="mt-4 whitespace-pre-line text-sm">{lead.content}</p>
+      <p className="mt-4 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{lead.content}</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
         {lead.lifeEvent && (
@@ -92,7 +95,7 @@ export function LeadCard({ lead }: { lead: Lead }) {
           onChange={(e) => setReply(e.target.value)}
           disabled={isLocked || lead.status === "APPROVED"}
           rows={3}
-          className="w-full rounded-lg border border-slate-300 p-3 text-sm disabled:bg-slate-50 disabled:text-slate-500"
+          className="w-full rounded-lg border border-slate-300 p-3 text-base disabled:bg-slate-50 disabled:text-slate-500 sm:text-sm"
         />
         <p className={`text-right text-xs ${reply.length > MAX_REPLY_LENGTH ? "text-red-600" : "text-slate-400"}`}>
           {reply.length}/{MAX_REPLY_LENGTH}
@@ -117,9 +120,17 @@ export function LeadCard({ lead }: { lead: Lead }) {
         )}
         {lead.status === "APPROVED" && (
           <>
-            <ActionButton primary onClick={copyAndOpen}>
-              {copied ? "Copied ✓ Open again" : "Copy reply & open post"}
+            <ActionButton primary onClick={copyReply}>
+              {copied ? "Copied ✓" : "Copy reply"}
             </ActionButton>
+            <a
+              href={lead.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 rounded-lg border border-rose-300 px-3 py-2.5 text-center text-sm font-medium text-rose-700 hover:bg-rose-50 sm:flex-none sm:py-1.5 sm:text-xs"
+            >
+              Open post to reply ↗
+            </a>
             <ActionButton disabled={pending} onClick={() => run(() => updateLeadStatus(lead.id, "CONTACTED"))}>
               I sent it ✓
             </ActionButton>
@@ -154,7 +165,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
+      className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-medium disabled:opacity-50 sm:flex-none sm:py-1.5 sm:text-xs ${
         primary ? "bg-rose-600 text-white hover:bg-rose-700" : "border border-slate-300 hover:bg-slate-100"
       }`}
     >

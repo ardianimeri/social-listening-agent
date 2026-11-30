@@ -17,7 +17,7 @@ export function SearchForm() {
   }
 
   return (
-    <form action={formAction} className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <form action={formAction} className="space-y-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="space-y-2">
         <label htmlFor="keywords" className="block text-sm font-medium">
           Keywords or hashtags
@@ -32,7 +32,7 @@ export function SearchForm() {
           value={keywords}
           onChange={(e) => setKeywords(e.target.value)}
           placeholder={"we just had a baby\n#firsthome"}
-          className="w-full rounded-lg border border-slate-300 p-3 font-mono text-sm focus:border-rose-500 focus:outline-none"
+          className="w-full rounded-lg border border-slate-300 p-3 font-mono text-base focus:border-rose-500 focus:outline-none sm:text-sm"
         />
       </div>
 
@@ -44,7 +44,7 @@ export function SearchForm() {
               key={preset.label}
               type="button"
               onClick={() => addPreset(preset.keywords)}
-              className="rounded-full border border-slate-300 px-3 py-1 text-xs hover:border-rose-500 hover:text-rose-600"
+              className="rounded-full border border-slate-300 px-3 py-2 text-sm hover:border-rose-500 hover:text-rose-600 sm:py-1 sm:text-xs"
             >
               + {preset.label}
             </button>
@@ -54,11 +54,11 @@ export function SearchForm() {
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Platforms</legend>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="platforms" value="BLUESKY" defaultChecked /> Bluesky
+        <label className="flex items-center gap-2 py-1 text-sm">
+          <input type="checkbox" name="platforms" value="BLUESKY" defaultChecked className="h-4 w-4" /> Bluesky
         </label>
-        <label className="flex items-center gap-2 text-sm text-slate-400">
-          <input type="checkbox" disabled /> Mastodon (coming soon)
+        <label className="flex items-center gap-2 py-1 text-sm text-slate-400">
+          <input type="checkbox" disabled className="h-4 w-4" /> Mastodon (coming soon)
         </label>
       </fieldset>
 
@@ -71,7 +71,7 @@ export function SearchForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+        className="w-full rounded-lg bg-rose-600 px-4 py-3 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60 sm:py-2.5"
       >
         {pending ? "Searching and analysing… this can take up to a minute" : "Find people"}
       </button>

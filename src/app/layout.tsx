@@ -18,12 +18,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <Link href="/" className="font-semibold">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
+            <Link href="/" className="shrink-0 font-semibold">
               Social Listening <span className="text-rose-600">Agent</span>
             </Link>
             <div className="flex items-center gap-4">
-              <p className="hidden text-xs text-slate-500 sm:block">
+              <p className="hidden text-xs text-slate-500 md:block">
                 Nothing is sent automatically. A person reviews every message.
               </p>
               <Suspense fallback={null}>
@@ -32,7 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+        <p className="border-b border-slate-200 bg-white px-4 pb-2 text-xs text-slate-500 md:hidden">
+          Nothing is sent automatically. A person reviews every message.
+        </p>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </body>
     </html>
   );
